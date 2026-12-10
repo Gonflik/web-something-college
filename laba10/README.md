@@ -37,7 +37,7 @@ acoustic-watch-server/
 ├── package.json
 └── package-lock.json
 ```
-#### Проект в папці [/acoustic-watch-server](/acoustis-watch-server/)
+#### Проект в папці [/acoustic-watch-server](/acoustic-watch-server/)
 
 ## Результат
 
