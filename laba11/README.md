@@ -39,9 +39,11 @@ acoustic-watch-server/
 └── package-lock.json
 ```
 
+#### Проект в папці [/acoustic-watch-server](/acoustic-watch-server/)
+
 ## Результат
 
-Посилання на опублікований сервер: https://ТВІЙ-ДОМЕН.onrender.com
+Посилання на опублікований сервер: https://acoustic-watch-server-vgbf.onrender.com/
 
 Маршрути:
 
