@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 
 app.get('/', (req, res) => {
-  res.json({ message: 'Acoustic Watch API is running v2222' });
+  res.json({ message: 'Acoustic Watch API is running v2 6767' });
 });
 
 app.get('/api/sensors', (req, res) => {
