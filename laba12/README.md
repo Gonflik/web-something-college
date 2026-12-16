@@ -1,65 +1,80 @@
-# Акустична варта — готовий REST API (лабораторна №12)
+# Звіт до лабораторної роботи №12
 
-Node.js + Express 5 + Mongoose 9 + MongoDB Atlas. Усі CRUD та аналітичні маршрути реалізовано. Angular буде підключатися в лабораторній №13.
+## Тема
 
-## 1. Розгортання на наявному Render Web Service
+Операції CRUD та пошук даних з використанням агрегацій в MongoDB на прикладі навчального проєкту «Акустична варта».
 
-1. Розпакуйте архів. Завантажте вміст `lab_12` до однойменної підпапки вашого GitHub-репозиторію (або до кореня окремого репозиторію). Переконайтеся, що приховані файли `.gitignore`, `.node-version`, `.env.example` також потрапили до Git.
-2. У Render Dashboard відкрийте наявний Web Service → Settings. Підключіть відповідний GitHub-репозиторій і гілку.
-3. Налаштуйте: Runtime Node, Root Directory `lab_12` (порожньо, якщо package.json у корені), Build Command `npm install --omit=dev`, Start Command `npm start`, Health Check Path `/health`. Для нового сервісу можна вибрати Free.
-4. У Environment додайте:
+## Мета роботи
 
-| Key | Value |
-| --- | --- |
-| MONGODB_URI | Ваш справжній рядок підключення до Atlas |
-| MONGODB_DB | acoustic_guard (або фактична назва вашої бази) |
-| NODE_VERSION | 24.22.1 |
-| SEED_ON_START | true (додати 30 синтетичних датчиків, тільки якщо колекція порожня) |
-| CORS_ORIGIN | http://localhost:4200 (за потреби додайте URL Angular через кому) |
+Навчитися підключати MongoDB до Express, описувати дані схемою Mongoose, виконувати CRUD, фільтрувати та сортувати документи, повертати сторінки результатів, будувати aggregation pipelines та розгортати сервер на Render.
 
-PORT задає Render автоматично. Не додавайте URI до GitHub. Якщо не хочете наповнювати порожню колекцію, встановіть `SEED_ON_START=false` або не додавайте цю змінну. Наявна непорожня колекція не змінюється seed-скриптом. Назву колекції зафіксовано як `sensors`.
+## Виконання роботи
 
-5. Atlas → Network Access: дозволіть вихідні IP-діапазони Render (Dashboard → Connect → Outbound). Для короткої навчальної демонстрації можливий 0.0.0.0/0, але це відкриває мережевий доступ з усіх IP; надайте користувачу БД лише readWrite для потрібної навчальної бази та використовуйте сильний пароль. Спецсимволи пароля в URI потрібно URL-кодувати. Для локального запуску дозвольте також свій IP.
-6. Render → Manual Deploy → Deploy latest commit. У логах очікуйте `MongoDB connected: acoustic_guard`, повідомлення про seed (якщо увімкнено) та `HTTP port ...`.
-7. Відкрийте `https://<ваш-сервіс>.onrender.com/health`, очікується `{"status":"ok","database":"connected"}`. Далі перевірте `/api/sensors` і `/api/sensors/statistics/summary`.
+- до репозиторію додано папку `lab_12` з серверним застосунком `acoustic-watch-server` на Node.js, Express 5 та Mongoose;
+- у MongoDB Atlas створено безкоштовний кластер (Free), користувача бази даних з роллю `readWrite` для `acoustic_guard` та дозволено мережевий доступ для Render (`0.0.0.0/0`);
+- рядок підключення `MONGODB_URI` зберігається в змінних середовища (локально в `.env`, який виключено з Git через `.gitignore`, на Render в розділі Environment);
+- підключення до бази виконується в `src/config/database.js`, HTTP-сервер стартує лише після успішного `mongoose.connect()`;
+- описано схему та модель `Sensor` (`name`, `location`, `district`, `status`, `batteryLevel`, `noiseLevel`, `isOnline`) з валідацією (`required`, `enum`, `min`/`max`, `trim`), `timestamps` та індексами за `location`, `status` і `batteryLevel`;
+- колекцію `sensors` наповнено 30 демонстраційними датчиками через seed-скрипт (`data/sensors.json`);
+- CRUD-маршрути `/api/sensors` (`GET`, `GET /:id`, `POST`, `PUT`/`PATCH`, `DELETE`) працюють через методи моделі; ідентифікатор перевіряється через `mongoose.isObjectIdOrHexString()`, тіло запиту відхиляє невідомі поля та неправильні типи;
+- список датчиків підтримує фільтри (`status`, `location`, `minBattery`, `maxBattery`, `minNoise`, `maxNoise`, `search`, `isOnline`), сортування та пагінацію (`page`, `limit`); `req.query` не передається у `find()` напряму, а проходить через `parseQuery()`;
+- аналітику побудовано на aggregation pipeline: `summary` (`$group`, `$cond`, `$avg`, `$max`), `by-location`, `by-status`, `low-battery` (`$match`, `$sort`, `$set`, `$project`), `top-noise` (`$sort`, `$limit`) та розширений пошук `search` з `$facet` (сторінка даних і загальна кількість);
+- статичні маршрути `/search` і `/statistics/*` оголошено перед `/:id`;
+- на Render змінено Root Directory на `lab_12`, додано змінні `MONGODB_URI`, `MONGODB_DB`, `SEED_ON_START`, `CORS_ORIGIN`, виконано deployment;
+- API перевірено через браузер за публічним URL, дані порівняно з документами колекції в Atlas.
 
-`render.yaml` можна використати для створення НОВОГО Web Service через Blueprint, якщо він розташований у корені репозиторію. Для вже існуючого сервісу не створюйте дублікат Blueprint: налаштуйте вручну за кроками вище. У репозиторії з підпапками використовуйте ручний спосіб.
+## Структура проєкту
 
-## 2. Локальний запуск
-
-```bash
-npm install
-cp .env.example .env
-# Відредагуйте .env: MONGODB_URI і MONGODB_DB
-npm start
+```
+lab_12/
+├── src/
+│   ├── config/
+│   │   └── database.js
+│   ├── models/
+│   │   └── sensor.model.js
+│   ├── controllers/
+│   │   ├── sensor.controller.js
+│   │   ├── statistics.controller.js
+│   │   └── query.js
+│   ├── routes/
+│   │   └── sensor.routes.js
+│   ├── services/
+│   │   └── seed.js
+│   ├── app.js
+│   └── server.js
+├── scripts/
+│   └── seed.js
+├── data/
+│   └── sensors.json
+├── examples/
+│   └── aggregation.mongodb.js
+├── screenshots/
+│   └── ...
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── requests.http
 ```
 
-Node.js 24 рекомендовано; підтримується також Node.js 22. `npm run seed` — окремий безпечний запуск наповнення тільки порожньої колекції. `npm test` — локальні тести парсингу запитів і формування агрегацій, без підключення до Atlas. `npm install` створює package-lock.json; додайте його до Git і надалі використовуйте `npm ci --omit=dev` як Build Command. Lockfile не включено, оскільки npm registry був недоступний у середовищі підготовки архіву.
+## Результат
 
-## 3. API
+Посилання на опублікований сервер: https://acoustic-watch-server-vgbf.onrender.com
 
-| Method | Path | Призначення |
-| --- | --- | --- |
-| GET | /health | Стан сервера і підключення до БД |
-| GET | /api/sensors | Список, фільтри, сортування, пагінація |
-| GET | /api/sensors/:id | Один датчик за ObjectId |
-| POST | /api/sensors | Створення |
-| PUT/PATCH | /api/sensors/:id | Часткове оновлення (PUT збережено для сумісності з лаб. 11) |
-| DELETE | /api/sensors/:id | Видалення (204) |
-| GET | /api/sensors/statistics | Псевдонім summary |
-| GET | /api/sensors/statistics/summary | Загальна статистика |
-| GET | /api/sensors/statistics/by-location | Статистика за містами |
-| GET | /api/sensors/statistics/by-status | Статистика за статусами |
-| GET | /api/sensors/statistics/low-battery | Заряд < 20% |
-| GET | /api/sensors/statistics/top-noise?limit=5 | Найвищий рівень шуму |
-| GET | /api/sensors/search | Пошук через $facet з пагінацією |
+Перевірені маршрути:
 
-Параметри списку та пошуку: `status`, `location`, `minBattery`, `maxBattery`, `minNoise`, `maxNoise`, `search`, `isOnline`, `sort`, `order`, `page`, `limit`. Пошук тексту — за name/location без виконання довільного regex. Список без page/limit повертає масив до 100 документів; з пагінацією — `{data,pagination}`. `/search` завжди повертає `{data,pagination}`. CRUD повертає `_id` та `id` як рядковий псевдонім. Дати створюються Mongoose автоматично.
+- https://acoustic-watch-server-vgbf.onrender.com/api/sensors/statistics/summary
+- https://acoustic-watch-server-vgbf.onrender.com/api/sensors/statistics/by-status
 
-Відкрийте `requests.http` у VS Code REST Client. Замініть `@host` на свій Render URL. Виконуйте POST → GET → PUT → DELETE для тимчасового датчика. Для перевірки постійності збереження перезапустіть сервер між POST і GET. `examples/aggregation.mongodb.js` запускається в MongoDB Playground, а не в Node.js.
+Скріншоти:
 
-## 4. Важливо
+![Render: статус Live](screenshots/render-live.png)
 
-API лабораторний, публічний і без авторизації: будь-хто, хто знає URL, може читати, змінювати і видаляти записи. Використовуйте тільки окрему навчальну БД із вигаданими даними; не зберігайте реальні координати, дані датчиків чи персональні дані. CORS не є авторизацією. Не публікуйте `.env` або реальні паролі. Якщо в Atlas є непорожня колекція зі старою схемою, перевірте сумісність полів до запуску; автоматичної міграції немає. Render Free може засинати після 15 хвилин без вхідного трафіку.
+![MongoDB Atlas: колекція sensors](screenshots/atlas-sensors.png)
 
-Документація: https://render.com/docs/deploy-node-express-app · https://render.com/docs/node-version · https://render.com/docs/outbound-ip-addresses · https://mongoosejs.com/docs/ · https://www.mongodb.com/docs/atlas/
+![GET /api/sensors/statistics/summary](screenshots/summary.png)
+
+![GET /api/sensors/statistics/by-status](screenshots/by-status.png)
+
+## Висновок
+
+Під час виконання лабораторної роботи масив JavaScript у серверному застосунку замінено базою даних MongoDB Atlas, а доступ до неї організовано через Mongoose. Структуру документа описано схемою з валідацією та індексами, тому дані зберігаються постійно і не зникають після перезапуску сервера. Реалізовано CRUD, фільтрацію, сортування та пагінацію з перевіркою параметрів запиту, а також статистику на aggregation pipeline (`$match`, `$group`, `$project`, `$sort`, `$limit`, `$facet`), що дозволяє обчислювати підсумки на стороні бази. Рядок підключення передається через змінні середовища і не потрапляє до Git. Застосунок розгорнуто на Render, а результати API збігаються з документами колекції в Atlas.
