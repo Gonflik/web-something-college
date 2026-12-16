@@ -10,7 +10,7 @@
 
 ## Виконання роботи
 
-- до репозиторію додано папку `lab_12` з серверним застосунком `acoustic-watch-server` на Node.js, Express 5 та Mongoose;
+- до репозиторію додано папку `laba12` з серверним застосунком `acoustic-watch-server` на Node.js, Express 5 та Mongoose;
 - у MongoDB Atlas створено безкоштовний кластер (Free), користувача бази даних з роллю `readWrite` для `acoustic_guard` та дозволено мережевий доступ для Render (`0.0.0.0/0`);
 - рядок підключення `MONGODB_URI` зберігається в змінних середовища (локально в `.env`, який виключено з Git через `.gitignore`, на Render в розділі Environment);
 - підключення до бази виконується в `src/config/database.js`, HTTP-сервер стартує лише після успішного `mongoose.connect()`;
@@ -20,13 +20,13 @@
 - список датчиків підтримує фільтри (`status`, `location`, `minBattery`, `maxBattery`, `minNoise`, `maxNoise`, `search`, `isOnline`), сортування та пагінацію (`page`, `limit`); `req.query` не передається у `find()` напряму, а проходить через `parseQuery()`;
 - аналітику побудовано на aggregation pipeline: `summary` (`$group`, `$cond`, `$avg`, `$max`), `by-location`, `by-status`, `low-battery` (`$match`, `$sort`, `$set`, `$project`), `top-noise` (`$sort`, `$limit`) та розширений пошук `search` з `$facet` (сторінка даних і загальна кількість);
 - статичні маршрути `/search` і `/statistics/*` оголошено перед `/:id`;
-- на Render змінено Root Directory на `lab_12`, додано змінні `MONGODB_URI`, `MONGODB_DB`, `SEED_ON_START`, `CORS_ORIGIN`, виконано deployment;
+- на Render змінено Root Directory на `laba12`, додано змінні `MONGODB_URI`, `MONGODB_DB`, `SEED_ON_START`, `CORS_ORIGIN`, виконано deployment;
 - API перевірено через браузер за публічним URL, дані порівняно з документами колекції в Atlas.
 
 ## Структура проєкту
 
 ```
-lab_12/
+laba12/
 ├── src/
 │   ├── config/
 │   │   └── database.js
