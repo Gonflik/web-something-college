@@ -65,7 +65,7 @@ laba13/
 
 ## Результат
 
-Посилання на опублікований Angular-застосунок: https://acoustic-watch-lab13-2a25.onrender.com/sensors
+Посилання на опублікований Angular-застосунок: https://acoustic-watch-lab13-2a25.onrender.com
 
 Посилання на REST API: https://acoustic-watch-server-vgbf.onrender.com/api/sensors
 
